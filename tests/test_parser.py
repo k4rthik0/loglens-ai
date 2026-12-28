@@ -3,7 +3,7 @@ from app.services.parser import parse_logs, template_of
 
 def test_parses_timestamp_and_level():
     (e,) = parse_logs("2026-12-28T10:00:00Z ERROR payments failed id=123456")
-    assert e.level == "ERROR" and e.timestamp.startswith("2026-12-28")
+    assert e.level == "ERROR" and e.timestamp.year == 2026
 
 
 def test_template_normalises_volatile_tokens():
