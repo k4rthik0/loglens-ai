@@ -1,0 +1,7 @@
+2026-12-28T10:00:01Z INFO payments-api started version=1.4.2
+2026-12-28T10:00:05Z INFO POST /checkout 200 duration=84ms
+2026-12-28T10:01:11Z ERROR connection refused to postgres:5432 id=884120
+2026-12-28T10:01:12Z ERROR connection refused to postgres:5432 id=884121
+2026-12-28T10:01:13Z WARN connection pool exhausted waiting=37
+2026-12-28T10:01:20Z ERROR request timed out after 3000ms id=884130
+2026-12-28T10:02:01Z INFO POST /checkout 503 duration=3010ms

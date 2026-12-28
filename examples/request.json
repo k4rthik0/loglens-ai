@@ -1,0 +1,5 @@
+{
+  "service": "payments-api",
+  "context": "Deployed v1.4.2 at 09:55, errors began ~10:01",
+  "logs": "2026-12-28T10:01:11Z ERROR connection refused to postgres:5432 id=884120\n2026-12-28T10:01:12Z ERROR connection refused to postgres:5432 id=884121\n2026-12-28T10:01:13Z WARN connection pool exhausted waiting=37"
+}
