@@ -1,4 +1,6 @@
+from datetime import datetime
 from enum import Enum
+from typing import Any
 
 from pydantic import BaseModel, Field
 
@@ -13,31 +15,36 @@ class Severity(str, Enum):
 
 class AnalyzeRequest(BaseModel):
     service: str = Field(..., examples=["payments-api"])
-    logs: str = Field(..., description="Raw log text, one event per line")
+    logs: str = Field(..., description="Raw log text")
     context: str | None = Field(default=None, description="Optional deploy/change context")
 
 
 class LogEvent(BaseModel):
     line_no: int
-    timestamp: str | None
+    end_line_no: int = 0
+    timestamp: datetime | None = None
     level: str
     message: str
     template: str
+    fields: dict[str, Any] = Field(default_factory=dict)
 
 
 class Cluster(BaseModel):
     template: str
     count: int
     level: str
-    first_seen: str | None
-    last_seen: str | None
+    first_seen: datetime | None = None
+    last_seen: datetime | None = None
     sample: str
     severity: Severity
 
 
 class RootCause(BaseModel):
     title: str
-    confidence: float = Field(ge=0, le=1)
+    # Ranking score in [0, 1]; NOT a calibrated probability. See
+    # docs/decisions/0002-score-not-confidence.md
+    score: float = Field(ge=0, le=1)
+    score_breakdown: dict[str, float] = Field(default_factory=dict)
     evidence: list[str]
     likely_cause: str
     recommended_actions: list[str]
@@ -46,6 +53,9 @@ class RootCause(BaseModel):
 class AnalyzeResponse(BaseModel):
     service: str
     total_lines: int
+    analyzed_lines: int = 0
+    dropped_lines: int = 0
+    truncated: bool = False
     parsed_events: int
     error_rate: float
     severity: Severity
