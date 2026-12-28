@@ -15,7 +15,7 @@ app.include_router(router)
 
 
 @app.get("/", response_class=HTMLResponse, include_in_schema=False)
-async def index():
+async def index() -> str:
     return """<!doctype html><title>LogLens AI</title>
 <style>body{font-family:system-ui;max-width:760px;margin:4rem auto;padding:0 1rem;line-height:1.6}
 code{background:#f1f5f9;padding:.15rem .4rem;border-radius:6px}</style>
