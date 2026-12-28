@@ -27,18 +27,25 @@ become 2.
 
 ## Features
 
-- **Log templating & clustering** — UUIDs, IPs, IDs, durations and quoted
-  strings are normalised so 10,000 lines collapse into a handful of patterns.
+- **Parsing** — JSON and logfmt by field; plain text with anchored
+  timestamps (timezone-aware, comma-millis included) and levels;
+  Java/Python stack traces grouped into one event.
+- **Log templating & clustering** — UUIDs, IPs, IDs (including short
+  IDs in ID context) and durations are normalised; status codes and
+  ports are preserved as semantics.
 - **Ranked root-cause hypotheses** — connection failures, pool exhaustion,
   deadlocks, Kafka rebalances, OOM, auth failures, rate limits, timeout
-  cascades and code defects, each with confidence, evidence lines, likely
-  cause and recommended actions.
-- **Severity & error-rate scoring**, warning/error timeline extraction.
-- **Optional LLM enhancement** — set `OPENAI_API_KEY` or
-  `ANTHROPIC_API_KEY`; the LLM only rephrases deterministic findings and
-  never invents evidence. No key = fully functional.
-- **Production-ready** — typed Pydantic schemas, OpenAPI docs, healthcheck,
-  non-root Docker image, docker-compose, GitHub Actions CI (lint + tests +
+  cascades and code defects. Only WARN+ lines are evidence, status
+  codes need status-field context, and each hypothesis carries a
+  documented ranking score with breakdown (not a calibrated
+  probability), evidence lines, likely cause and recommended actions.
+- **Severity & error rate** — `critical` requires error volume, not
+  just a high rate on a tiny sample. Input truncation past
+  `max_lines` is reported in the response.
+- **No API key needed** — analysis is fully deterministic. An LLM
+  hook exists as an extension point; it does not call a provider yet.
+- Typed Pydantic schemas, OpenAPI docs, healthcheck, non-root Docker
+  image, docker-compose, GitHub Actions CI (ruff + mypy + tests +
   Docker build).
 
 ## Architecture
@@ -107,12 +114,13 @@ Response (abridged):
   "service": "payments-api",
   "parsed_events": 2,
   "error_rate": 0.5,
-  "severity": "critical",
-  "summary": "payments-api: 2 events, 1 errors (50.0%), 2 distinct patterns. Leading hypothesis: Downstream connection failure.",
+  "severity": "high",
+  "summary": "payments-api: 2 events, 1 errors (50.0%), 2 distinct patterns. Leading hypothesis: Downstream connection failure. Context noted: Deployed v1.4.2 at 09:55",
   "clusters": [{"template": "connection refused to postgres:5432 id=<id>", "count": 1, "level": "ERROR"}],
   "root_causes": [{
     "title": "Downstream connection failure",
-    "confidence": 0.95,
+    "score": 0.812,
+    "score_breakdown": {"specificity": 0.95, "level": 0.85, "count": 0.361, "time_clustering": 1.0},
     "evidence": ["1x [ERROR] connection refused to postgres:5432 id=884120"],
     "likely_cause": "A dependency is unreachable or its connection pool is saturated.",
     "recommended_actions": ["Check downstream health and connection-pool metrics"]
@@ -131,8 +139,9 @@ A sample log file and request body live in [`examples/`](examples/).
   The LLM is an optional narrator, never the source of truth — critical
   when the tool is used during real incidents.
 - **Evidence or it didn't happen.** Every hypothesis carries the exact
-  log lines that support it and a confidence score derived from evidence
-  share, so engineers can verify in seconds.
+  log lines that support it and an auditable score breakdown
+  (specificity, level, count, time clustering). Design decisions are
+  recorded in [`docs/decisions/`](docs/decisions/).
 - **No secrets required.** Demos, CI and forks run with zero configuration;
   keys are read from the environment only.
 - **Bounded input.** `max_lines` caps parsing work; timeline and cluster
@@ -142,8 +151,9 @@ A sample log file and request body live in [`examples/`](examples/).
 
 ```bash
 pip install -r requirements-dev.txt
-pytest -q        # parser, clustering, rules, API
+pytest -q        # parser, clustering, rules, API, Phase 1 correctness
 ruff check app tests
+mypy app
 ```
 
 ## Roadmap
